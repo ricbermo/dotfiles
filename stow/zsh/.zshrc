@@ -41,6 +41,7 @@ path=(
   "$ANDROID_HOME/platform-tools"
   "$HOME/.fastlane/bin"
   "$HOME/.pub-cache/bin"
+  "$HOME/.bun/bin
   $path
 )
 export PATH
