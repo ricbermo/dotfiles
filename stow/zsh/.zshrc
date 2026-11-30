@@ -145,10 +145,6 @@ fi
 # Railway may set environment variables in addition to PATH.
 [[ -f "$HOME/.railway/env" ]] && source "$HOME/.railway/env"
 
-# Kiri and Antigravity directories are already listed in PATH above.
-export OPENCODE_EXPERIMENTAL_BACKGROUND_SUBAGENTS=true
-export OPENCODE_ENABLE_EXA=1
-
 # ------------------------------------------------------------
 # Aliases
 # ------------------------------------------------------------
@@ -248,3 +244,6 @@ if command -v fzf >/dev/null 2>&1; then
   export FZF_CTRL_R_OPTS='--height=60% --layout=reverse --border=rounded --info=inline-right'
   source <(fzf --zsh)
 fi
+
+# bun completions
+[ -s "/Users/ricbermo/.bun/_bun" ] && source "/Users/ricbermo/.bun/_bun"
