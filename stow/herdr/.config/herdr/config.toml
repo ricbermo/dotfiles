@@ -196,7 +196,7 @@ status_indicators = "dots"
 # delivery = "off"
 # delay_seconds = 1
 
-delivery = "terminal"
+delivery = "off"
 [ui.toast.herdr]
 # position = "bottom-right"
 

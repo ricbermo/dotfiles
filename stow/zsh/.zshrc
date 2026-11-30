@@ -1,6 +1,9 @@
 # ------------------------------------------------------------
 # Locale & Environment
 # ------------------------------------------------------------
+# Load private secrets
+[[ -f "$HOME/.local/share/zsh/secrets.zsh" ]] && source "$HOME/.local/share/zsh/secrets.zsh"
+
 export LANG="en_US.UTF-8"
 export EDITOR="nvim"
 export VISUAL="nvim"
@@ -11,7 +14,6 @@ export ANDROID_HOME="$ANDROID_SDK_ROOT"
 export ASDF_DATA_DIR="$HOME/.asdf"
 export BUN_INSTALL="$HOME/.bun"
 
-# Only select this Java installation when it is present.
 if [[ -d "/Library/Java/JavaVirtualMachines/zulu-17.jdk/Contents/Home" ]]; then
   export JAVA_HOME="/Library/Java/JavaVirtualMachines/zulu-17.jdk/Contents/Home"
 fi
@@ -19,15 +21,13 @@ fi
 # ------------------------------------------------------------
 # Tooling Paths
 # ------------------------------------------------------------
-# Set PATH before loading plugins so they can find the tools they need.
-# Keep asdf shims ahead of Homebrew to use asdf-managed Node.js.
-# Retain standard system paths and any paths added by the login shell.
+# Keep asdf ahead of Homebrew. 'typeset -U' deduplicates PATH entries.
 typeset -U path PATH
 path=(
   "$ASDF_DATA_DIR/shims"
   "$HOME/.local/bin"                 # pipx and Antigravity CLI
   "$HOME/.railway/bin"               # Railway CLI
-  "$BUN_INSTALL/bin"
+  "$BUN_INSTALL/bin"                 # Bun and global packages (including pi)
   "$HOME/.opencode/bin"
   "$HOME/.orbstack/bin"
   "$HOME/.kiri/bin"
@@ -41,12 +41,11 @@ path=(
   "$ANDROID_HOME/platform-tools"
   "$HOME/.fastlane/bin"
   "$HOME/.pub-cache/bin"
-  "$HOME/.bun/bin
   $path
 )
 export PATH
 
-# Homebrew OpenSSL build flags only when OpenSSL is installed.
+# Homebrew OpenSSL build flags, only when installed.
 if [[ -d "/opt/homebrew/opt/openssl@3" ]]; then
   export OPENSSL_PATH="/opt/homebrew/opt/openssl@3"
   path=("$OPENSSL_PATH/bin" $path)
@@ -74,7 +73,7 @@ fpath=("$HOME/.oh-my-zsh/custom/completions" $fpath)
 export ZSH="$HOME/.oh-my-zsh"
 CASE_SENSITIVE=true
 
-# Keep zsh-syntax-highlighting last.
+# Keep zsh-syntax-highlighting last in the plugin list.
 plugins=(
   asdf
   git
@@ -113,7 +112,6 @@ bindkey '^[[B' history-search-forward
 if command -v rg >/dev/null 2>&1; then
   export FZF_DEFAULT_COMMAND='rg --files --hidden --follow --glob "!.git/*"'
 fi
-[[ -f "$HOME/.fzf.zsh" ]] && source "$HOME/.fzf.zsh"
 
 if command -v zoxide >/dev/null 2>&1; then
   eval "$(zoxide init zsh)"
@@ -123,6 +121,7 @@ if command -v wt >/dev/null 2>&1; then
   eval "$(command wt config shell init zsh)"
 fi
 
+# Bun completions (source only one available version).
 if [[ -s "$BUN_INSTALL/_bun" ]]; then
   source "$BUN_INSTALL/_bun"
 elif [[ -s "$HOME/.oh-my-zsh/completions/_bun" ]]; then
@@ -134,24 +133,21 @@ fi
 # ------------------------------------------------------------
 if command -v zplug >/dev/null 2>&1; then
   zplug "dracula/zsh", as:theme
-  # Never prompt for installations while starting a terminal.
-  # Run 'zplug install' manually when needed.
+   # Per-project and global command history
+  zplug "ivan-cukic/zsh-per-project-history", use:"per-project-history.plugin.zsh"
+  # Avoid interactive installation prompts during shell startup.
   zplug load
 fi
 
 # ------------------------------------------------------------
 # Integrations & Third-Party Tooling
 # ------------------------------------------------------------
-# >>> railway initialize >>>
+# Railway may set environment variables in addition to PATH.
 [[ -f "$HOME/.railway/env" ]] && source "$HOME/.railway/env"
-# <<< railway initialize <<<
 
-# Kiri and Antigravity CLI directories are included above in PATH.
-
-# >>> oh-my-opencode-slim background subagents >>>
+# Kiri and Antigravity directories are already listed in PATH above.
 export OPENCODE_EXPERIMENTAL_BACKGROUND_SUBAGENTS=true
 export OPENCODE_ENABLE_EXA=1
-# <<< oh-my-opencode-slim background subagents <<<
 
 # ------------------------------------------------------------
 # Aliases
@@ -188,7 +184,6 @@ alias wsc='wt switch --create'
 alias wsm='wt switch main'
 alias wr='wt remove'
 
-# Do not break the standard 'ls' command if Homebrew's eza is missing.
 if command -v eza >/dev/null 2>&1; then
   alias ls='eza --icons=always'
   alias ll='eza -lah --icons=always'
@@ -216,8 +211,7 @@ bla() {
     open android/app/build/outputs/bundle/release
 }
 
-# On-demand diagnostic: show which of your usual CLIs are available.
-# This only checks command resolution; it cannot repair missing executables.
+# Only checks resolution of commands; does not repair them.
 devcheck() {
   local cmd resolved
   for cmd in brew node npm npx bun pnpm pipx docker railway git nvim \
@@ -230,3 +224,27 @@ devcheck() {
     fi
   done
 }
+
+# ------------------------------------------------------------
+# fzf - Dracula theme
+# ------------------------------------------------------------
+export FZF_CTRL_R_OPTS="
+  --height=60%
+  --layout=reverse
+  --border=rounded
+  --info=inline-right
+  --prompt='󰋚 History ❯ '
+  --pointer='❯'
+  --color=bg+:#44475a,bg:#282a36,fg:#f8f8f2
+  --color=hl:#bd93f9,fg+:#ffffff,hl+:#ff79c6
+  --color=border:#6272a4,prompt:#50fa7b,pointer:#ff79c6
+"
+# ------------------------------------------------------------
+# fzf: interactive history search (Ctrl+R)
+# ------------------------------------------------------------
+# Load last so other plugins do not override fzf's key bindings.
+# Do not also source ~/.fzf.zsh; that can install duplicate bindings.
+if command -v fzf >/dev/null 2>&1; then
+  export FZF_CTRL_R_OPTS='--height=60% --layout=reverse --border=rounded --info=inline-right'
+  source <(fzf --zsh)
+fi
